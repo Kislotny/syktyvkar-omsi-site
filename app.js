@@ -1748,11 +1748,15 @@
     if (!intro) return;
     const video = $('#introVideo');
     const skip = $('#introSkip');
+    const start = $('#introStart');
     let finished = false;
+    let started = false;
+    let safety = 0;
 
     const finish = () => {
       if (finished) return;
       finished = true;
+      window.clearTimeout(safety);
       document.body.classList.remove('intro-active');
       intro.classList.add('done');
       window.setTimeout(() => intro.remove(), 600);
@@ -1763,17 +1767,52 @@
       return;
     }
 
+    // Страховка: если ролик завис или зритель так и не нажал «Смотреть», сайт всё равно откроется.
+    const armSafety = (ms) => {
+      window.clearTimeout(safety);
+      safety = window.setTimeout(finish, ms);
+    };
+
+    const showStart = () => {
+      if (finished || started) return;
+      if (start) start.hidden = false;
+      armSafety(15000);
+    };
+
+    const playWithSound = () => {
+      video.muted = false;
+      const playing = video.play();
+      if (playing && typeof playing.catch === 'function') {
+        playing.catch(() => {
+          // Браузер запретил автозапуск со звуком без клика — ждём кнопку.
+          video.pause();
+          showStart();
+        });
+      }
+    };
+
+    video.addEventListener('playing', () => {
+      started = true;
+      if (start) start.hidden = true;
+      armSafety(8000);
+    }, { once: true });
     video.addEventListener('ended', finish, { once: true });
     video.addEventListener('error', finish, { once: true });
     if (video.ended) { finish(); return; }
     if (skip) skip.addEventListener('click', finish, { once: true });
+    if (start) {
+      start.addEventListener('click', () => {
+        start.hidden = true;
+        video.currentTime = 0;
+        playWithSound();
+      }, { once: true });
+    }
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') finish();
     });
-    // Страховка: если ролик не запустился или завис, сайт всё равно откроется.
-    window.setTimeout(finish, 8000);
-    const playing = video.play();
-    if (playing && typeof playing.catch === 'function') playing.catch(finish);
+
+    armSafety(15000);
+    playWithSound();
   }
 
   window.addEventListener('hashchange', handleRoute);

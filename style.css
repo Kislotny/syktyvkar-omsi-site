@@ -136,6 +136,26 @@ figure { margin: 0; }
   object-fit: contain;
   background: #fff;
 }
+.intro-start {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 24px;
+  border: 1px solid #101820;
+  background: #101820;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.intro-start[hidden] { display: none; }
+.intro-start svg { width: 14px; height: 14px; flex: none; }
+.intro-start:hover { background: transparent; color: #101820; }
 .intro-skip {
   position: absolute;
   top: 24px;
@@ -2038,6 +2058,7 @@ a.contact-card:hover { border-color: var(--line-strong); }
   .lightbox-next { right: 6px; }
   .lightbox-close { top: -52px; right: 0; }
   .intro-skip { top: 14px; right: 14px; padding: 9px 12px; }
+  .intro-start { padding: 14px 18px; font-size: 10px; }
 }
 
 /* --------------------------------------------------------------------------
