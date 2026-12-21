@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const FALLBACK_IMG = '/assets/art/placeholder.svg';
+  const FALLBACK_IMG = 'assets/art/placeholder.svg';
   const PROJECT_LABEL = { map: 'Карта', bus: 'Автобус', project: 'Проект' };
   const LOC_STATUS = {
     ready: { label: 'Готово', badge: 'badge-green' },
@@ -71,7 +71,7 @@
 
   function safeUrl(url) {
     const value = String(url || '');
-    if (/^\/(uploads|assets)\/[A-Za-z0-9_\-./]+$/.test(value) && !value.includes('..')) return value;
+    if (/^\/?(uploads|assets)\/[A-Za-z0-9_\-./]+$/.test(value) && !value.includes('..')) return value;
     return FALLBACK_IMG;
   }
 
@@ -556,7 +556,7 @@
           <div class="project-cards">
             <article class="project-card reveal">
               <div class="project-media">
-                <img src="${esc(safeUrl('/assets/art/map-winter.svg'))}" alt="Иллюстрация зимнего Сыктывкара" loading="lazy" decoding="async">
+                <img src="${esc(safeUrl('assets/art/map-winter.svg'))}" alt="Иллюстрация зимнего Сыктывкара" loading="lazy" decoding="async">
                 <span class="badge badge-green">${esc(map.status || 'В разработке')}</span>
                 <span class="project-kind">MAP PROJECT / 01</span>
               </div>
@@ -573,7 +573,7 @@
             </article>
             <article class="project-card reveal" style="--reveal-delay:120ms">
               <div class="project-media">
-                <img src="${esc(safeUrl('/assets/art/bus-hero.svg'))}" alt="Иллюстрация автобуса Lotus 105 C02" loading="lazy" decoding="async">
+                <img src="${esc(safeUrl('assets/art/bus-hero.svg'))}" alt="Иллюстрация автобуса Lotus 105 C02" loading="lazy" decoding="async">
                 <span class="badge badge-amber">${esc(bus.status || 'В разработке')}</span>
                 <span class="project-kind">VEHICLE PROJECT / 02</span>
               </div>
@@ -603,15 +603,15 @@
           </div>
           <div class="home-gallery">
             <a class="home-shot reveal" href="#/map">
-              <span class="home-shot-media"><img src="${esc(safeUrl('/assets/art/map-center.svg'))}" alt="Иллюстрация городской среды Сыктывкара" loading="lazy" decoding="async"><span class="home-shot-label">Сыктывкар</span></span>
+              <span class="home-shot-media"><img src="${esc(safeUrl('assets/art/map-center.svg'))}" alt="Иллюстрация городской среды Сыктывкара" loading="lazy" decoding="async"><span class="home-shot-label">Сыктывкар</span></span>
               <span class="home-shot-caption"><strong>Городская среда</strong><span>01 — Карта</span></span>
             </a>
             <a class="home-shot reveal" href="#/map" style="--reveal-delay:80ms">
-              <span class="home-shot-media"><img src="${esc(safeUrl('/assets/art/map-ezhva.svg'))}" alt="Иллюстрация лесных и рельефных участков карты" loading="lazy" decoding="async"><span class="home-shot-label">Ландшафт</span></span>
+              <span class="home-shot-media"><img src="${esc(safeUrl('assets/art/map-ezhva.svg'))}" alt="Иллюстрация лесных и рельефных участков карты" loading="lazy" decoding="async"><span class="home-shot-label">Ландшафт</span></span>
               <span class="home-shot-caption"><strong>Лес и рельефы</strong><span>02 — Окружение</span></span>
             </a>
             <a class="home-shot reveal" href="#/bus" style="--reveal-delay:160ms">
-              <span class="home-shot-media"><img src="${esc(safeUrl('/assets/art/bus-interior.svg'))}" alt="Иллюстрация салона автобуса Lotus 105 C02" loading="lazy" decoding="async"><span class="home-shot-label">Lotus 105 C02</span></span>
+              <span class="home-shot-media"><img src="${esc(safeUrl('assets/art/bus-interior.svg'))}" alt="Иллюстрация салона автобуса Lotus 105 C02" loading="lazy" decoding="async"><span class="home-shot-label">Lotus 105 C02</span></span>
               <span class="home-shot-caption"><strong>Работа над автобусом</strong><span>03 — Транспорт</span></span>
             </a>
           </div>
@@ -644,7 +644,7 @@
           </div>
           <div class="about-visual reveal" style="--reveal-delay:120ms">
             <div class="about-frame">
-              <img src="${esc(safeUrl('/assets/art/map-center.svg'))}" alt="Иллюстрация центра Сыктывкара" loading="lazy" decoding="async">
+              <img src="${esc(safeUrl('assets/art/map-center.svg'))}" alt="Иллюстрация центра Сыктывкара" loading="lazy" decoding="async">
               <span class="about-frame-caption">Иллюстрация · центр города</span>
             </div>
             <p class="about-note">Изображения на сайте — авторские иллюстрации проекта. Игровые скриншоты появятся здесь по мере готовности сборок.</p>
@@ -681,7 +681,7 @@
       .map((status) => Object.assign({ status, items: locations.filter((item) => item.status === status) }, LOC_STATUS[status]))
       .filter((group) => group.items.length);
     const ready = locations.filter((item) => item.status === 'ready').length;
-    const heroBg = (media[0] && media[0].url) || '/assets/art/map-center.svg';
+    const heroBg = (media[0] && media[0].url) || 'assets/art/map-center.svg';
     const plans = Array.isArray(map.plans) ? map.plans.filter(Boolean) : [];
 
     return `
@@ -800,7 +800,7 @@
     const bus = site.bus || {};
     const specs = Array.isArray(bus.specs) ? bus.specs : [];
     const features = Array.isArray(bus.features) ? bus.features : [];
-    const heroBg = (media[0] && media[0].url) || '/assets/art/bus-hero.svg';
+    const heroBg = (media[0] && media[0].url) || 'assets/art/bus-hero.svg';
     const done = features.filter((item) => item.status === 'done').length;
     const wip = features.filter((item) => item.status === 'wip').length;
     const planned = features.filter((item) => item.status === 'planned').length;

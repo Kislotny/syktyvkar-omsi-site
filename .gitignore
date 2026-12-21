@@ -2,8 +2,7 @@ node_modules/
 .env
 site.db
 site.db-*
-uploads/*
-!uploads/.gitkeep
+dist/
 *.zip
 omsi_mod/
 npm-debug.log*

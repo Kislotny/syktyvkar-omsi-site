@@ -1,0 +1,32 @@
+{
+  "items": [
+    {
+      "id": 2,
+      "title": "Стефановская площадь",
+      "url": "/assets/art/map-center.svg",
+      "project": "map",
+      "builtin": true
+    },
+    {
+      "id": 3,
+      "title": "Эжвинский мост",
+      "url": "/assets/art/map-ezhva.svg",
+      "project": "map",
+      "builtin": true
+    },
+    {
+      "id": 4,
+      "title": "Зимний Сыктывкар",
+      "url": "/assets/art/map-winter.svg",
+      "project": "map",
+      "builtin": true
+    },
+    {
+      "id": 5,
+      "title": "Орбита на закате",
+      "url": "/assets/art/map-orbita.svg",
+      "project": "map",
+      "builtin": true
+    }
+  ]
+}
