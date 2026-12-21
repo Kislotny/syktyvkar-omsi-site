@@ -121,7 +121,7 @@
 
   function safeUrl(url) {
     const value = String(url || '');
-    if (/^\/(uploads|assets)\/[A-Za-z0-9_\-./]+$/.test(value) && !value.includes('..')) return value;
+    if (/^\/?(uploads|assets)\/[A-Za-z0-9_\-./]+$/.test(value) && !value.includes('..')) return value;
     return '';
   }
 

@@ -80,11 +80,6 @@
     return nativeFetch(input, init);
   };
 
-  /* Админки на GitHub Pages нет — прячем ссылку на неё. */
-  var style = document.createElement('style');
-  style.textContent = 'a[href="/admin"]{display:none!important}';
-  document.head.appendChild(style);
-
   /* Форма на статике не работает — предупреждаем до заполнения. */
   var observer = new MutationObserver(function () {
     var form = document.getElementById('contactForm');
