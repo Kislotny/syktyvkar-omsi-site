@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0c2038"/>
+      <stop offset="1" stop-color="#050b16"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#818cf8"/>
+    </linearGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#7dd3fc" stroke-opacity=".08" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <rect width="1200" height="750" fill="url(#grid)"/>
+  <circle cx="600" cy="375" r="210" fill="#38bdf8" opacity=".07"/>
+  <circle cx="600" cy="375" r="150" fill="none" stroke="url(#line)" stroke-opacity=".35" stroke-width="2" stroke-dasharray="10 12"/>
+  <g transform="translate(600 375)">
+    <rect x="-96" y="-52" width="192" height="92" rx="24" fill="#0e2742" stroke="#7dd3fc" stroke-opacity=".7" stroke-width="4"/>
+    <rect x="-72" y="-34" width="144" height="36" rx="9" fill="#06121f" stroke="#38bdf8" stroke-opacity=".45" stroke-width="2"/>
+    <circle cx="-56" cy="46" r="16" fill="#050b14" stroke="#7dd3fc" stroke-width="4"/>
+    <circle cx="56" cy="46" r="16" fill="#050b14" stroke="#7dd3fc" stroke-width="4"/>
+    <rect x="-84" y="10" width="168" height="7" rx="3.5" fill="url(#line)" opacity=".8"/>
+  </g>
+  <text x="600" y="620" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="6" fill="#7dd3fc" opacity=".7">СЫКТЫВКАР · OMSI 2</text>
+</svg>

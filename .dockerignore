@@ -1,0 +1,16 @@
+node_modules
+.git
+.github
+.env
+.env.*
+site.db
+site.db-*
+uploads
+_preview
+*.zip
+omsi_mod
+build_garland_zip.ps1
+README.md
+Dockerfile
+.dockerignore
+fly.toml

@@ -1,0 +1,11 @@
+node_modules/
+.env
+site.db
+site.db-*
+uploads/*
+!uploads/.gitkeep
+*.zip
+omsi_mod/
+npm-debug.log*
+.DS_Store
+Thumbs.db

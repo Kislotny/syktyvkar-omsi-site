@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Панель управления — Сыктывкар в OMSI 2</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin.css">
+</head>
+<body class="admin-body">
+  <div class="login-screen" id="loginScreen">
+    <div class="login-glow" aria-hidden="true"></div>
+    <form class="login-card" id="loginForm" autocomplete="on">
+      <div class="login-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="13" rx="4" fill="#38bdf8"/><rect x="6" y="7" width="12" height="5" rx="1.6" fill="#041322"/><circle cx="7.5" cy="19" r="2" fill="#7dd3fc"/><circle cx="16.5" cy="19" r="2" fill="#7dd3fc"/></svg>
+        </span>
+        <div>
+          <div class="login-title">Панель управления</div>
+          <div class="login-sub">Сайт проекта «Сыктывкар» · OMSI 2</div>
+        </div>
+      </div>
+      <h1>Вход для администратора</h1>
+      <p class="login-hint">Используйте логин и пароль из файла <code>.env</code> на сервере.</p>
+      <div class="form-field">
+        <label for="loginUser">Логин</label>
+        <input class="input" id="loginUser" name="login" type="text" required autocomplete="username" maxlength="60" placeholder="Логин администратора">
+      </div>
+      <div class="form-field">
+        <label for="loginPass">Пароль</label>
+        <input class="input" id="loginPass" name="password" type="password" required autocomplete="current-password" maxlength="200" placeholder="Пароль">
+      </div>
+      <div class="login-error" id="loginError" role="alert"></div>
+      <button class="btn btn-primary btn-block" id="loginSubmit" type="submit">Войти в панель</button>
+      <a class="login-back" href="/">← Вернуться на сайт</a>
+    </form>
+  </div>
+
+  <div class="admin-app" id="adminApp" hidden>
+    <div class="sidebar-backdrop" id="sidebarBackdrop" data-action="close-sidebar"></div>
+    <aside class="admin-sidebar" id="adminSidebar" aria-label="Разделы панели управления">
+      <a class="sidebar-brand" href="/admin" aria-label="Панель управления — обновить">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="13" rx="4" fill="#38bdf8"/><rect x="6" y="7" width="12" height="5" rx="1.6" fill="#041322"/><circle cx="7.5" cy="19" r="2" fill="#7dd3fc"/><circle cx="16.5" cy="19" r="2" fill="#7dd3fc"/></svg>
+        </span>
+        <span class="sidebar-brand-text">
+          <span class="sidebar-brand-title">Сыктывкар</span>
+          <span class="sidebar-brand-sub">CMS · OMSI 2</span>
+        </span>
+      </a>
+      <nav class="sidebar-nav" aria-label="Навигация панели">
+        <button class="side-link" type="button" data-tab="overview"><span class="side-ico">▦</span>Обзор</button>
+        <button class="side-link" type="button" data-tab="news"><span class="side-ico">✦</span>Новости</button>
+        <button class="side-link" type="button" data-tab="media"><span class="side-ico">▣</span>Медиатека</button>
+        <button class="side-link" type="button" data-tab="map"><span class="side-ico">◈</span>Карта и локации</button>
+        <button class="side-link" type="button" data-tab="bus"><span class="side-ico">⬢</span>Автобус</button>
+        <button class="side-link" type="button" data-tab="site"><span class="side-ico">⚙</span>Сайт и FAQ</button>
+        <button class="side-link" type="button" data-tab="messages"><span class="side-ico">✉</span>Сообщения <span class="side-badge" id="messagesBadge" hidden>0</span></button>
+      </nav>
+      <div class="sidebar-foot">
+        <a class="side-ghost" href="/" target="_blank" rel="noopener">Открыть сайт ↗</a>
+        <button class="side-ghost side-logout" type="button" data-action="logout">Выйти</button>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <button class="topbar-menu" id="mobileMenuBtn" type="button" aria-label="Открыть меню разделов">☰</button>
+        <div class="topbar-titles">
+          <h1 id="pageTitle">Обзор</h1>
+          <p id="pageSubtitle">Сводка по сайту</p>
+        </div>
+        <div class="topbar-user">
+          <span class="user-pill" id="adminLogin"></span>
+        </div>
+      </header>
+      <main class="admin-content" id="adminContent" tabindex="-1">
+        <div class="admin-loading">Загрузка данных…</div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal" id="modalRoot" hidden>
+    <div class="modal-backdrop" data-action="close-modal"></div>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h2 id="modalTitle"></h2>
+        <button class="icon-btn" type="button" data-action="close-modal" aria-label="Закрыть окно">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="modal modal-overlay" id="overlayRoot" hidden>
+    <div class="modal-backdrop" data-action="close-overlay"></div>
+    <div class="modal-dialog" id="overlayDialog" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
+      <div class="modal-head">
+        <h2 id="overlayTitle"></h2>
+        <button class="icon-btn" type="button" data-action="close-overlay" aria-label="Закрыть окно">✕</button>
+      </div>
+      <div class="modal-body" id="overlayBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/admin.js" defer></script>
+</body>
+</html>
