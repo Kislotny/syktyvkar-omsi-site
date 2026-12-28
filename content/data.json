@@ -420,6 +420,17 @@
       "size": 0,
       "builtin": true,
       "createdAt": "2026-12-21T20:32:19.673Z"
+    },
+    {
+      "id": 9,
+      "title": "photo 2026-12-28 14-16-36",
+      "filename": "bc417f06-76f6-4a87-a916-f592c5c01c36.jpg",
+      "url": "/uploads/bc417f06-76f6-4a87-a916-f592c5c01c36.jpg",
+      "project": "bus",
+      "mime": "image/jpeg",
+      "size": 26889,
+      "builtin": false,
+      "createdAt": "2026-12-28T11:16:50.259Z"
     }
   ]
 }
