@@ -1870,7 +1870,7 @@
       state.me = { login: data.login || 'admin' };
       showApp();
     } catch (error) {
-      showLogin(error && error.status && error.status !== 401 ? 'Не удалось связаться с сервером. Обновите страницу.' : '');
+      showLogin(error && error.status && error.status !== 401 ? (error.message || 'Не удалось связаться с сервером. Обновите страницу.') : '');
     }
   })();
 })();

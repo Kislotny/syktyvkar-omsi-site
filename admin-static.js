@@ -600,6 +600,8 @@
   async function me() {
     if (!state.token) throw httpError(401, 'Требуется авторизация.');
     var user = await apiCall('GET', '/user');
+    // Токен из localStorage тоже проверяем на запись, чтобы сразу показать экран с инструкцией.
+    await apiCall('POST', '/repos/' + OWNER + '/' + REPO + '/git/blobs', { content: 'write-check', encoding: 'utf-8' });
     state.login = user && user.login ? user.login : (state.login || 'admin');
     writeStorage(LOGIN_KEY, state.login);
     return ok({ ok: true, login: state.login });
