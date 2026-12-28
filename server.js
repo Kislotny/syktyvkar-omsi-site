@@ -511,12 +511,16 @@ function categoryNameTaken(name, excludeId) {
 
 function mediaUsage(url) {
   const usedIn = [];
-  const newsRow = db.prepare('SELECT COUNT(*) AS count FROM news WHERE cover = ? OR gallery LIKE ?').get(url, `%${escapeLike(url)}%`);
+  const needle = String(url || '').replace(/^\//, '');
+  const like = `%${escapeLike(needle)}%`;
+  const newsRow = db.prepare('SELECT COUNT(*) AS count FROM news WHERE cover = ? OR gallery LIKE ? OR body LIKE ?').get(url, like, like);
   if (newsRow.count > 0) usedIn.push('публикациях');
-  const locationRow = db.prepare('SELECT COUNT(*) AS count FROM locations WHERE image = ?').get(url);
+  const locationRow = db.prepare('SELECT COUNT(*) AS count FROM locations WHERE image = ? OR description LIKE ?').get(url, like);
   if (locationRow.count > 0) usedIn.push('локациях');
+  const faqRow = db.prepare('SELECT COUNT(*) AS count FROM faqs WHERE answer LIKE ?').get(like);
+  if (faqRow.count > 0) usedIn.push('FAQ');
   const settingsRows = db.prepare('SELECT key, value FROM settings').all();
-  if (settingsRows.some((row) => row.value.includes(JSON.stringify(url)))) usedIn.push('настройках сайта');
+  if (settingsRows.some((row) => row.value.includes(JSON.stringify(url)) || row.value.includes(needle))) usedIn.push('настройках сайта');
   return usedIn;
 }
 

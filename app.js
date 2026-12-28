@@ -69,9 +69,15 @@
       .replace(/'/g, '&#39;');
   }
 
+  let richGroupSeq = 0;
+
+  function isMediaUrl(value) {
+    return /^\/?(uploads|assets)\/[A-Za-z0-9_\-./]+$/.test(value) && !value.includes('..');
+  }
+
   function safeUrl(url) {
     const value = String(url || '');
-    if (/^\/?(uploads|assets)\/[A-Za-z0-9_\-./]+$/.test(value) && !value.includes('..')) return value;
+    if (isMediaUrl(value)) return value;
     return FALLBACK_IMG;
   }
 
@@ -82,9 +88,54 @@
   }
 
   function truncate(value, limit) {
-    const textValue = String(value || '').trim();
+    const textValue = String(value || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').trim();
     if (textValue.length <= limit) return textValue;
     return textValue.slice(0, limit).replace(/\s+\S*$/, '') + '…';
+  }
+
+  function parseImageLine(line) {
+    const match = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(line);
+    return match ? { alt: match[1], url: match[2] } : null;
+  }
+
+  function imageFigure(alt, url, group, index) {
+    if (!isMediaUrl(String(url || ''))) return '';
+    const caption = alt ? `<figcaption>${esc(alt)}</figcaption>` : '';
+    return `
+      <figure class="rich-figure">
+        <button class="rich-figure-btn" type="button" data-lightbox data-gallery="${esc(group)}" data-index="${index}"
+          data-src="${esc(url)}" data-caption="${esc(alt || 'Фото')}" aria-label="Открыть фото: ${esc(alt || 'Фото')}">
+          <img src="${esc(url)}" alt="${esc(alt || '')}" loading="lazy" decoding="async">
+        </button>${caption}
+      </figure>`;
+  }
+
+  function richHtml(source) {
+    const lines = String(source || '').split(/\r?\n/);
+    const group = 'rich-' + (++richGroupSeq);
+    let html = '';
+    let paragraph = [];
+    let figureIndex = 0;
+    const flush = () => {
+      if (paragraph.length) {
+        html += `<p>${paragraph.map(esc).join('<br>')}</p>`;
+        paragraph = [];
+      }
+    };
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) { flush(); continue; }
+      const image = parseImageLine(line);
+      if (image) {
+        flush();
+        const figure = imageFigure(image.alt, image.url, group, figureIndex);
+        if (figure) { html += figure; figureIndex += 1; }
+        continue;
+      }
+      paragraph.push(line);
+    }
+    flush();
+    return html;
   }
 
   async function api(path, options) {
@@ -636,7 +687,7 @@
           <div class="about-copy reveal">
             <span class="eyebrow">04 / Кто мы</span>
             <h2>${esc(about.title || 'Делаем с интересом. Развиваем вместе.')}</h2>
-            <p>${esc(about.text || '')}</p>
+            <div class="rich-text">${richHtml(about.text || '')}</div>
             <div class="about-actions">
               <a class="btn btn-outline" href="#/contacts">Написать нам <span class="btn-arrow" aria-hidden="true">↗</span></a>
               <a class="btn btn-text" href="#/faq">Частые вопросы <span class="btn-arrow" aria-hidden="true">→</span></a>
@@ -670,7 +721,7 @@
         <div class="location-body">
           <div class="location-top">${location.tag ? `<span class="location-tag">${esc(location.tag)}</span>` : ''}</div>
           <h3>${esc(location.name)}</h3>
-          ${location.description ? `<p>${esc(location.description)}</p>` : ''}
+          ${location.description ? `<div class="rich-text">${richHtml(location.description)}</div>` : ''}
         </div>
       </article>`;
   }
@@ -701,7 +752,7 @@
             <div class="panel reveal">
               <span class="eyebrow">01 / О карте</span>
               <h2 style="margin-top:14px">${esc(map.tagline || map.title || 'Сыктывкар')}</h2>
-              <p>${esc(map.description || '')}</p>
+              <div class="rich-text">${richHtml(map.description || '')}</div>
               <div class="meta-list">
                 <div class="meta-item"><span>Версия карты</span><strong>${esc(map.version || '—')}</strong></div>
                 <div class="meta-item"><span>Статус</span><strong>${esc(map.status || '—')}</strong></div>
@@ -823,7 +874,7 @@
             <div class="panel reveal">
               <span class="eyebrow">01 / О автобусе</span>
               <h2 style="margin-top:14px">${esc(bus.name || 'Lotus 105 C02')}</h2>
-              <p>${esc(bus.description || '')}</p>
+              <div class="rich-text">${richHtml(bus.description || '')}</div>
               <div class="meta-list">
                 <div class="meta-item"><span>Версия</span><strong>${esc(bus.version || '—')}</strong></div>
                 <div class="meta-item"><span>Статус</span><strong>${esc(bus.status || '—')}</strong></div>
@@ -1136,9 +1187,11 @@
 
   function renderBody(source) {
     const lines = String(source || '').split(/\r?\n/);
+    const group = 'rich-' + (++richGroupSeq);
     let html = '';
     let paragraph = [];
     let list = [];
+    let figureIndex = 0;
     const flushParagraph = () => {
       if (paragraph.length) {
         html += `<p>${paragraph.map(inlineText).join('<br>')}</p>`;
@@ -1154,6 +1207,13 @@
     for (const raw of lines) {
       const line = raw.trim();
       if (!line) { flushParagraph(); flushList(); continue; }
+      const image = parseImageLine(line);
+      if (image) {
+        flushParagraph(); flushList();
+        const figure = imageFigure(image.alt, image.url, group, figureIndex);
+        if (figure) { html += figure; figureIndex += 1; }
+        continue;
+      }
       if (/^##\s+/.test(line)) {
         flushParagraph(); flushList();
         html += `<h2>${inlineText(line.replace(/^##\s+/, ''))}</h2>`;
@@ -1278,7 +1338,7 @@
             ${faqs.map((item, index) => `
               <details class="faq-item reveal"${index === 0 ? ' open' : ''}>
                 <summary><span>${esc(item.question)}</span><span class="faq-icon" aria-hidden="true">${plus}</span></summary>
-                <div class="faq-answer"><p>${esc(item.answer)}</p></div>
+                <div class="faq-answer"><div class="rich-text">${richHtml(item.answer)}</div></div>
               </details>`).join('')}
           </div>` : `<div class="empty-state"><strong>Вопросов пока нет</strong>Задайте свой через форму обратной связи.</div>`}
           <div class="cta-band reveal" style="margin-top:48px">

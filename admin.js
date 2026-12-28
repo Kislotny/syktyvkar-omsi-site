@@ -83,7 +83,8 @@
     node.textContent = message;
     node.classList.add('show');
     window.clearTimeout(toast.timer);
-    toast.timer = window.setTimeout(() => node.classList.remove('show'), 3400);
+    const duration = Math.max(3400, Math.min(12000, String(message || '').length * 80));
+    toast.timer = window.setTimeout(() => node.classList.remove('show'), duration);
   }
 
   function fmtDateTime(iso) {
@@ -471,7 +472,10 @@
             <div class="form-field form-field-full">
               <label for="nfBody">Текст публикации</label>
               <textarea class="textarea textarea-lg" id="nfBody" name="body" maxlength="20000" placeholder="Абзацы разделяйте пустой строкой…">${esc(item ? item.body : '')}</textarea>
-              <div class="hint">Форматирование: <code>## Заголовок</code> — подзаголовок, <code>- пункт</code> — пункт списка с новой строки, <code>**текст**</code> — жирный. Пустая строка разделяет абзацы.</div>
+              <div class="preview-actions" style="margin-top:8px">
+                <button class="btn btn-ghost btn-sm" type="button" data-action="insert-photo" data-target="nfBody">＋ Вставить фото</button>
+              </div>
+              <div class="hint">Форматирование: <code>## Заголовок</code> — подзаголовок, <code>- пункт</code> — пункт списка с новой строки, <code>**текст**</code> — жирный. Пустая строка разделяет абзацы. Кнопка «Вставить фото» добавляет фото из медиатеки или с устройства отдельной строкой между абзацами.</div>
             </div>
             <div class="form-field">
               <label for="nfStatus">Статус *</label>
@@ -657,13 +661,17 @@
       : '<div class="empty"><strong>В этом разделе пока нет изображений</strong>Загрузите файлы во вкладке «Медиатека» или выберите другой раздел в фильтре.</div>';
     openOverlay('Выбор изображения из медиатеки', `
       <div class="picker-bar">
-        <span class="hint">${picker.multiple ? 'Отметьте одно или несколько изображений, затем нажмите «Выбрать отмеченные».' : 'Нажмите на изображение, чтобы выбрать его.'} Новые файлы загружаются во вкладке «Медиатека».</span>
-        <select class="select" id="pickerFilter" aria-label="Фильтр по разделу">
-          <option value="all"${picker.filter === 'all' ? ' selected' : ''}>Все разделы</option>
-          <option value="map"${picker.filter === 'map' ? ' selected' : ''}>Карта</option>
-          <option value="bus"${picker.filter === 'bus' ? ' selected' : ''}>Автобус</option>
-          <option value="project"${picker.filter === 'project' ? ' selected' : ''}>Проект</option>
-        </select>
+        <span class="hint">${picker.multiple ? 'Отметьте одно или несколько изображений, затем нажмите «Выбрать отмеченные».' : 'Нажмите на изображение, чтобы выбрать его.'} Свои фото можно загрузить прямо здесь.</span>
+        <div class="picker-actions">
+          <label class="btn btn-ghost btn-sm picker-upload" for="pickerUpload">＋ Загрузить свои фото</label>
+          <input id="pickerUpload" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple hidden>
+          <select class="select" id="pickerFilter" aria-label="Фильтр по разделу">
+            <option value="all"${picker.filter === 'all' ? ' selected' : ''}>Все разделы</option>
+            <option value="map"${picker.filter === 'map' ? ' selected' : ''}>Карта</option>
+            <option value="bus"${picker.filter === 'bus' ? ' selected' : ''}>Автобус</option>
+            <option value="project"${picker.filter === 'project' ? ' selected' : ''}>Проект</option>
+          </select>
+        </div>
       </div>
       ${grid}
       ${picker.multiple ? `<div class="picker-foot"><span class="picker-count" id="pickerCount">Выбрано: ${picker.selected.size}</span><button class="btn btn-primary btn-sm" type="button" data-action="confirm-media-pick">Выбрать отмеченные</button></div>` : ''}
@@ -695,6 +703,76 @@
     const callback = picker.onSelect;
     closeOverlay();
     callback(items);
+  }
+
+  async function uploadFromPicker(fileList) {
+    const picker = state.picker;
+    if (!picker) return;
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    if (files.length > 12) { toast('За один раз можно загрузить не больше 12 файлов'); return; }
+    const tooBig = files.find((file) => file.size > 10 * 1024 * 1024);
+    if (tooBig) { toast('Файл «' + tooBig.name + '» больше 10 МБ'); return; }
+    const input = $('#pickerUpload');
+    if (input) input.disabled = true;
+    const project = picker.filter !== 'all' ? picker.filter : 'project';
+    const body = new FormData();
+    files.forEach((file) => body.append('files', file, file.name));
+    body.append('project', project);
+    toast('Загружаем фото…');
+    try {
+      const data = await api('/api/admin/media', { method: 'POST', body });
+      const uploaded = data.items || [];
+      const skipped = Number(data.skipped) || 0;
+      if (!uploaded.length) { toast('Среди файлов нет изображений поддерживаемого формата'); return; }
+      picker.items = uploaded.concat(picker.items.filter((item) => !uploaded.some((row) => row.id === item.id)));
+      if (picker.multiple) {
+        uploaded.forEach((item) => picker.selected.add(item.id));
+        renderPicker();
+        toast('Загружено фото: ' + uploaded.length + (skipped ? '. Пропущено: ' + skipped : '') + '. Отмечено для выбора');
+      } else if (uploaded.length === 1) {
+        const callback = picker.onSelect;
+        closeOverlay();
+        callback(uploaded[0]);
+        toast('Фото загружено и выбрано');
+      } else {
+        renderPicker();
+        toast('Загружено фото: ' + uploaded.length + (skipped ? '. Пропущено: ' + skipped : '') + '. Выберите нужное из списка');
+      }
+    } catch (error) {
+      toast(error.message || 'Не удалось загрузить фото');
+      const uploadInput = $('#pickerUpload');
+      if (uploadInput) { uploadInput.disabled = false; uploadInput.value = ''; }
+    }
+  }
+
+  async function insertPhotoIntoField(targetId) {
+    const textarea = document.getElementById(targetId);
+    if (!textarea) { toast('Поле для вставки не найдено'); return; }
+    await openMediaPicker({
+      multiple: false,
+      filter: 'all',
+      onSelect: (item) => {
+        const alt = String(item.title || 'Фото').replace(/[\[\]\r\n]+/g, ' ').trim() || 'Фото';
+        const rawUrl = String(item.url || '');
+        if (!rawUrl) { toast('Не удалось получить ссылку на фото'); return; }
+        // В тексте ссылка должна быть относительной: так фото работает и на GitHub Pages, и локально.
+        const url = rawUrl.replace(/^\/(uploads|assets)\//, '$1/');
+        const value = textarea.value;
+        const start = typeof textarea.selectionStart === 'number' ? textarea.selectionStart : value.length;
+        const end = typeof textarea.selectionEnd === 'number' ? textarea.selectionEnd : start;
+        const before = value.slice(0, start);
+        const after = value.slice(end);
+        const padBefore = before === '' || before.endsWith('\n\n') ? '' : (before.endsWith('\n') ? '\n' : '\n\n');
+        const padAfter = after === '' || after.startsWith('\n\n') ? '' : (after.startsWith('\n') ? '\n' : '\n\n');
+        const snippet = padBefore + '![' + alt + '](' + url + ')' + padAfter;
+        textarea.value = before + snippet + after;
+        const caret = before.length + snippet.length;
+        textarea.focus();
+        textarea.setSelectionRange(caret, caret);
+        toast('Фото вставлено в текст');
+      }
+    });
   }
 
   /* --------------------------------------------------------------------------
@@ -752,7 +830,7 @@
           </div>
           <button class="btn btn-primary" id="mediaUploadBtn" type="submit">Загрузить</button>
         </form>
-        <div class="hint" id="mediaUploadNote" style="margin-top:10px">После загрузки изображения появятся в списке ниже и станут доступны для выбора в новостях, локациях и настройках сайта.</div>
+        <div class="hint" id="mediaUploadNote" style="margin-top:10px">После загрузки изображения появятся в списке ниже и станут доступны для выбора в новостях, локациях и настройках сайта. Свои фото также можно загрузить прямо в окне выбора и вставить в текст кнопкой «Вставить фото».</div>
       </div>
 
       <div class="a-card">
@@ -890,6 +968,9 @@
             <div class="form-field form-field-full">
               <label for="mapDescription">Описание</label>
               <textarea class="textarea" id="mapDescription" name="description" maxlength="2500" rows="4">${esc(map.description || '')}</textarea>
+              <div class="preview-actions" style="margin-top:8px">
+                <button class="btn btn-ghost btn-sm" type="button" data-action="insert-photo" data-target="mapDescription">＋ Вставить фото</button>
+              </div>
             </div>
             <div class="form-field">
               <label for="mapDownloadUrl">Ссылка на скачивание <small>— оставьте пустой, если сборки ещё нет</small></label>
@@ -997,6 +1078,9 @@
           <div class="form-field form-field-full">
             <label for="locDescription">Описание</label>
             <textarea class="textarea" id="locDescription" name="description" maxlength="1200" rows="3">${esc(item ? item.description || '' : '')}</textarea>
+            <div class="preview-actions" style="margin-top:8px">
+              <button class="btn btn-ghost btn-sm" type="button" data-action="insert-photo" data-target="locDescription">＋ Вставить фото</button>
+            </div>
           </div>
         </div>
         <div class="form-actions">
@@ -1137,6 +1221,9 @@
             <div class="form-field form-field-full">
               <label for="busDescription">Описание</label>
               <textarea class="textarea" id="busDescription" name="description" maxlength="3000" rows="4">${esc(bus.description || '')}</textarea>
+              <div class="preview-actions" style="margin-top:8px">
+                <button class="btn btn-ghost btn-sm" type="button" data-action="insert-photo" data-target="busDescription">＋ Вставить фото</button>
+              </div>
             </div>
             <div class="form-field">
               <label for="busProcess">Процесс разработки</label>
@@ -1333,6 +1420,9 @@
             <div class="form-field form-field-full">
               <label for="siteAboutText">Текст</label>
               <textarea class="textarea" id="siteAboutText" name="aboutText" maxlength="2000" rows="4">${esc(about.text || '')}</textarea>
+              <div class="preview-actions" style="margin-top:8px">
+                <button class="btn btn-ghost btn-sm" type="button" data-action="insert-photo" data-target="siteAboutText">＋ Вставить фото</button>
+              </div>
             </div>
           </div>
 
@@ -1465,6 +1555,9 @@
         <div class="form-field">
           <label for="faqAnswer">Ответ *</label>
           <textarea class="textarea" id="faqAnswer" name="answer" required minlength="10" maxlength="3000" rows="6" placeholder="Подробный ответ для посетителей">${esc(item ? item.answer : '')}</textarea>
+          <div class="preview-actions" style="margin-top:8px">
+            <button class="btn btn-ghost btn-sm" type="button" data-action="insert-photo" data-target="faqAnswer">＋ Вставить фото</button>
+          </div>
         </div>
         <div class="form-actions">
           <button class="btn btn-primary" type="submit">${item ? 'Сохранить изменения' : 'Добавить вопрос'}</button>
@@ -1696,6 +1789,7 @@
 
         case 'pick-media-item': pickMediaItem(actionEl, id); break;
         case 'confirm-media-pick': confirmMediaPick(); break;
+        case 'insert-photo': await insertPhotoIntoField(actionEl.getAttribute('data-target') || ''); break;
         case 'copy-media-url': await copyText(actionEl.getAttribute('data-url') || ''); break;
         case 'edit-media': openMediaEdit(id); break;
         case 'delete-media': await deleteMedia(id); break;
@@ -1746,12 +1840,15 @@
     }
   });
 
-  document.addEventListener('change', (event) => {
+  document.addEventListener('change', async (event) => {
     const target = event.target;
     if (!target) return;
     if (target.id === 'pickerFilter' && state.picker) {
       state.picker.filter = target.value || 'all';
       renderPicker();
+    }
+    if (target.id === 'pickerUpload') {
+      await uploadFromPicker(target.files);
     }
   });
 

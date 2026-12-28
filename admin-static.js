@@ -342,13 +342,16 @@
 
   function mediaUsage(url) {
     var usedIn = [];
+    var needle = String(url || '').replace(/^\//, '');
+    var hasRef = function (value) { return String(value || '').indexOf(needle) !== -1; };
     var inNews = state.data.news.some(function (news) {
-      return news.cover === url || (news.gallery || []).indexOf(url) !== -1;
+      return news.cover === url || (news.gallery || []).indexOf(url) !== -1 || hasRef(news.body);
     });
     if (inNews) usedIn.push('публикациях');
-    if (state.data.locations.some(function (loc) { return loc.image === url; })) usedIn.push('локациях');
+    if (state.data.locations.some(function (loc) { return loc.image === url || hasRef(loc.description); })) usedIn.push('локациях');
+    if (state.data.faqs.some(function (faq) { return hasRef(faq.answer); })) usedIn.push('FAQ');
     var settingsText = JSON.stringify([state.data.site, state.data.map, state.data.bus]);
-    if (settingsText.indexOf(JSON.stringify(url)) !== -1) usedIn.push('настройках сайта');
+    if (settingsText.indexOf(JSON.stringify(url)) !== -1 || settingsText.indexOf(needle) !== -1) usedIn.push('настройках сайта');
     return usedIn;
   }
 
@@ -410,6 +413,15 @@
   /* --------------------------------------------------------------------------
      GitHub API
      -------------------------------------------------------------------------- */
+  function writeAccessHint() {
+    if (/^github_pat_/.test(state.token)) {
+      return 'Токен GitHub не может сохранять: у него нет права Contents: Read and write. Откройте github.com/settings/personal-access-tokens, выберите токен для ' +
+        OWNER + '/' + REPO + ', в Repository permissions поставьте Contents → Read and write, нажмите Save и повторите сохранение.';
+    }
+    return 'Токен GitHub не может сохранять: ему не хватает прав на запись. Выйдите и войдите с fine-grained токеном для ' +
+      OWNER + '/' + REPO + ' с правом Contents: Read and write (ссылка «Создать токен на GitHub» есть на экране входа).';
+  }
+
   function apiCall(method, endpoint, body) {
     var headers = {
       Accept: 'application/vnd.github+json',
@@ -431,6 +443,9 @@
         if (response.status === 401) throw httpError(401, 'Токен GitHub недействителен или истёк. Войдите заново.');
         if (response.status === 403) {
           if (/rate limit/i.test(message)) throw httpError(429, 'Превышен лимит запросов GitHub. Попробуйте через несколько минут.');
+          if (/personal access token|not accessible|forbidden/i.test(message) || method !== 'GET') {
+            throw httpError(403, writeAccessHint());
+          }
           throw httpError(403, 'GitHub отклонил запрос: ' + message + '. Проверьте, что у токена есть доступ к репозиторию и право Contents: Read and write.');
         }
         if (response.status === 404) throw httpError(404, 'Не найдено в GitHub: ' + message + '. Проверьте доступ токена к репозиторию ' + OWNER + '/' + REPO + '.');
@@ -553,6 +568,10 @@
     return apiCall('GET', '/user').then(function (user) {
       if (!user || !user.login) throw httpError(502, 'GitHub не вернул данные пользователя.');
       return apiCall('GET', '/repos/' + OWNER + '/' + REPO + '/contents/' + DATA_PATH + '?ref=' + encodeURIComponent(BRANCH))
+        .then(function () {
+          // Проверяем право записи сразу при входе, иначе сохранение упадёт только после долгого редактирования.
+          return apiCall('POST', '/repos/' + OWNER + '/' + REPO + '/git/blobs', { content: 'write-check', encoding: 'utf-8' });
+        })
         .then(function () { return user.login; });
     });
   }
@@ -1001,9 +1020,10 @@
     if (!form) return;
     var hint = form.querySelector('.login-hint');
     if (hint) {
-      hint.innerHTML = 'Вход по токену GitHub. Создайте fine-grained токен для репозитория <strong>' +
-        escapeHtml(OWNER + '/' + REPO) + '</strong> с правом <strong>Contents: Read and write</strong> и вставьте его ниже. ' +
-        'Токен сохранится только в этом браузере, а изменения появятся на сайте через 1–2 минуты после сохранения.';
+      hint.innerHTML = 'Вход по токену GitHub. Нужен fine-grained токен для репозитория <strong>' +
+        escapeHtml(OWNER + '/' + REPO) + '</strong>: Repository access → Only select repositories → этот репозиторий, ' +
+        'Repository permissions → Contents → <strong>Read and write</strong>. Токен сохранится только в этом браузере, ' +
+        'а изменения появятся на сайте и на других устройствах через 1–2 минуты после сохранения.';
     }
     var user = form.querySelector('#loginUser');
     if (user) {
@@ -1025,9 +1045,21 @@
     tokenLink.rel = 'noopener';
     tokenLink.textContent = 'Создать токен на GitHub ↗';
     tokenLink.style.marginTop = '0';
+    var editLink = document.createElement('a');
+    editLink.className = 'login-back';
+    editLink.href = 'https://github.com/settings/personal-access-tokens';
+    editLink.target = '_blank';
+    editLink.rel = 'noopener';
+    editLink.textContent = 'Изменить права существующего токена ↗';
+    editLink.style.marginTop = '0';
     var back = form.querySelector('.login-back');
-    if (back && back.parentNode) back.parentNode.insertBefore(tokenLink, back);
-    else form.appendChild(tokenLink);
+    if (back && back.parentNode) {
+      back.parentNode.insertBefore(editLink, back);
+      back.parentNode.insertBefore(tokenLink, editLink);
+    } else {
+      form.appendChild(tokenLink);
+      form.appendChild(editLink);
+    }
   }
 
   window.fetch = function (input, init) {

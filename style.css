@@ -1588,6 +1588,27 @@ figure { margin: 0; }
 }
 .article-body strong { color: var(--text); }
 
+/* Фото, вставленные в текст информации */
+.rich-text > :first-child { margin-top: 0; }
+.rich-text > :last-child { margin-bottom: 0; }
+.rich-figure { margin: 22px 0; }
+.rich-figure-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.rich-figure-btn img { width: 100%; height: auto; transition: transform 0.4s var(--ease); }
+.rich-figure-btn:hover img { transform: scale(1.02); }
+.rich-figure figcaption { margin-top: 9px; color: var(--muted-2); font-size: 12px; line-height: 1.5; }
+.location-body .rich-figure { margin: 10px 0 0; }
+.location-body .rich-figure-btn { border-radius: 10px; }
+.faq-answer .rich-figure { max-width: 760px; }
+
 .article-gallery {
   margin-top: 40px;
   padding-top: 24px;
